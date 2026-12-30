@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A.L.A. STORES | Online Supermarket</title>
+<style>
+:root{--green:#176b45;--gold:#e6b84b;--ink:#17231d;--bg:#f4f7f4}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#0d3f2a,#218454);color:white;padding:22px 16px}
+.wrap{max-width:1050px;margin:auto}h1{margin:0;font-size:27px}header p{margin:7px 0 0;color:#e3f2e8}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}button,.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}
+nav button{background:#ffffff20;border:1px solid #ffffff55}nav button.active{background:white;color:var(--green)}
+main{max-width:1050px;margin:20px auto;padding:0 14px}.panel{background:white;border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 12px #163b2410}
+.controls{display:flex;gap:10px;flex-wrap:wrap}.controls input,.controls select,input,textarea,select{padding:11px;border:1px solid #ccd8ce;border-radius:8px;font:inherit;max-width:100%}
+#search{flex:1;min-width:190px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.product{border:1px solid #e0e9e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.product img{width:100%;height:115px;object-fit:cover;border-radius:8px;background:#eef3ef}.price{font-weight:800;color:var(--green)}
+.small{font-size:13px;color:#607168}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.hidden{display:none!important}.danger{background:#a93636}.muted{background:#64756b}.gold{color:#805d0b}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #e5ece6;font-size:14px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.formgrid input,.formgrid select{width:100%}
+footer{text-align:center;color:#69786e;padding:20px}
+</style></head>
+<body>
+<header><div class="wrap"><h1>♛ A.L.A. STORES</h1><p>Online Supermarket · இலங்கை</p><nav>
+<button class="active" onclick="showTab('shop',this)">Shop / கடை</button>
+<button onclick="showTab('cart',this)">Cart / கூடை (<span id="cartCount">0</span>)</button>
+<button onclick="showTab('manage',this)">Manage Products / பொருட்கள் நிர்வாகம்</button>
+</nav></div></header>
+<main>
+<section id="shop">
+<div class="panel"><div class="controls"><input id="search" placeholder="Search products / பொருட்களைத் தேடுங்கள்" oninput="render()"><select id="categoryFilter" onchange="render()"><option value="">All categories</option></select></div></div>
+<div id="products" class="grid"></div>
+</section>
+<section id="cart" class="hidden"><div class="panel"><h2>Cart / வாங்கும் பொருட்கள்</h2><div id="cartItems"></div><h3 id="total"></h3>
+<h3>Order details / விபரங்கள்</h3><div class="formgrid"><input id="custName" placeholder="Name / பெயர்"><input id="custPhone" placeholder="Phone number"><select id="fulfil"><option>Home Delivery</option><option>Shop Pickup</option></select><input id="custAddress" placeholder="Address (for delivery)"></div><p><button onclick="sendOrder()">Send order on WhatsApp</button></p></div></section>
+<section id="manage" class="hidden"><div class="panel"><h2>Product Management / பொருட்கள் சேர்க்கவும்</h2><p class="small">இந்த prototype-இல் பொருட்கள் இந்த browser-ல் சேமிக்கப்படும். Cloud database இன்னும் இணைக்கப்படவில்லை.</p>
+<div class="formgrid"><input id="pName" placeholder="Product name (English)"><input id="pTamil" placeholder="பெயர் (தமிழ்)"><input id="pPrice" type="number" min="0" placeholder="Price (LKR)"><input id="pStock" type="number" min="0" placeholder="Stock quantity"><input id="pCategory" placeholder="Category"><select id="pUnit"></select><input id="pImage" type="file" accept="image/*"></div>
+<p class="row"><button onclick="addProduct()">Add product / சேர்க்கவும்</button><button class="muted" onclick="exportData()">Export products</button><label class="btn muted" style="text-align:center">Import products<input type="file" accept="application/json" hidden onchange="importData(event)"></label></p>
+</div><div class="panel"><h3>Existing products</h3><div style="overflow:auto"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Unit</th><th></th></tr></thead><tbody id="manageRows"></tbody></table></div></div></section>
+</main><footer>A.L.A. STORES · Prices in LKR</footer>
+<script>
+const units=['pcs','kg','g','mg','L','ml','pack','packet','box','bottle','tin','dozen','pair','set','roll','bag','S','M','L size','XL','XXL','custom'];
+const sample=[{id:1,name:'Rice',ta:'அரிசி',price:280,stock:100,category:'Grocery',unit:'kg',image:''},{id:2,name:'Sugar',ta:'சீனி',price:240,stock:80,category:'Grocery',unit:'kg',image:''},{id:3,name:'Milk Powder',ta:'பால் மா',price:1150,stock:25,category:'Dairy',unit:'packet',image:''}];
+let products=JSON.parse(localStorage.getItem('ala_products')||'null')||sample;
+let cart={};function save(){localStorage.setItem('ala_products',JSON.stringify(products))}
+function showTab(id,b){['shop','cart','manage'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(id==='cart')renderCart();if(id==='manage')renderManage()}
+function render(){let q=document.getElementById('search').value.toLowerCase(),c=document.getElementById('categoryFilter').value;let cats=[...new Set(products.map(p=>p.category).filter(Boolean))];let f=document.getElementById('categoryFilter');let old=f.value;f.innerHTML='<option value="">All categories</option>'+cats.map(x=>`<option>${esc(x)}</option>`).join('');f.value=cats.includes(old)?old:'';document.getElementById('products').innerHTML=products.filter(p=>(!f.value||p.category===f.value)&&(`${p.name} ${p.ta} ${p.category}`.toLowerCase().includes(q))).map(p=>`<article class="product">${p.image?`<img src="${p.image}">`:'<div class="product" style="height:115px;justify-content:center;text-align:center;background:#eef3ef">🛒</div>'}<b>${esc(p.name)}</b><span>${esc(p.ta||'')}</span><span class="price">LKR ${Number(p.price).toFixed(2)} / ${esc(p.unit)}</span><span class="small">Stock: ${p.stock}</span><button onclick="addCart(${p.id})" ${p.stock<=0?'disabled':''}>Add to cart</button></article>`).join('')||'<p>No products found.</p>'}
+function addCart(id){let p=products.find(x=>x.id===id);if((cart[id]||0)>=p.stock)return alert('Stock limit reached');cart[id]=(cart[id]||0)+1;document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
+function renderCart(){let entries=Object.entries(cart).filter(([id,n])=>n>0),sum=0;document.getElementById('cartItems').innerHTML=entries.map(([id,n])=>{let p=products.find(x=>x.id==id);if(!p)return '';sum+=p.price*n;return `<p>${esc(p.name)} (${n} × LKR ${p.price}) <button class="muted" onclick="changeQty(${id},-1)">−</button> <button onclick="changeQty(${id},1)">+</button></p>`}).join('')||'Your cart is empty';document.getElementById('total').textContent='Total: LKR '+sum.toFixed(2)}
+function changeQty(id,d){let p=products.find(x=>x.id===id);cart[id]=Math.max(0,Math.min(p.stock,(cart[id]||0)+d));document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0);renderCart()}
+function sendOrder(){let name=document.getElementById('custName').value.trim(),phone=document.getElementById('custPhone').value.trim();if(!name||!phone)return alert('Enter your name and phone number');let lines=Object.entries(cart).filter(([id,n])=>n>0).map(([id,n])=>{let p=products.find(x=>x.id==id);return `${p.name} - ${n} ${p.unit} = LKR ${p.price*n}`});if(!lines.length)return alert('Cart is empty');let msg=`A.L.A. STORES ORDER%0AName: ${encodeURIComponent(name)}%0APhone: ${encodeURIComponent(phone)}%0AType: ${encodeURIComponent(document.getElementById('fulfil').value)}%0AAddress: ${encodeURIComponent(document.getElementById('custAddress').value)}%0A${encodeURIComponent(lines.join('\n'))}%0ATotal: LKR ${Object.entries(cart).reduce((s,[id,n])=>s+products.find(p=>p.id==id).price*n,0)}`;location.href='https://wa.me/94764266052?text='+msg}
+function addProduct(){let name=pName.value.trim(),price=Number(pPrice.value),stock=Number(pStock.value);if(!name||!Number.isFinite(price)||price<0||!Number.isFinite(stock)||stock<0)return alert('Enter product name, valid price and stock');let file=pImage.files[0],reader=new FileReader();reader.onload=()=>{products.push({id:Date.now(),name,ta:pTamil.value,price,stock,category:pCategory.value,unit:pUnit.value,image:reader.result||''});save();render();renderManage();['pName','pTamil','pPrice','pStock','pCategory','pImage'].forEach(id=>document.getElementById(id).value='');alert('Product added')};if(file)reader.readAsDataURL(file);else reader.onload()}
+function renderManage(){document.getElementById('manageRows').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}<br>${esc(p.ta||'')}</td><td>${p.price}</td><td>${p.stock}</td><td>${esc(p.unit)}</td><td><button class="danger" onclick="deleteProduct(${p.id})">Delete</button></td></tr>`).join('')}
+function deleteProduct(id){if(confirm('Delete this product?')){products=products.filter(p=>p.id!==id);save();render();renderManage()}}
+function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(products)],{type:'application/json'}));a.download='ala-products.json';a.click()}
+function importData(e){let r=new FileReader();r.onload=()=>{try{products=JSON.parse(r.result);save();render();renderManage()}catch{alert('Invalid file')}};r.readAsText(e.target.files[0])}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById('pUnit').innerHTML=units.map(x=>`<option>${x}</option>`).join('');render();document.getElementById('cartCount').textContent='0';
+</script></body></html>
